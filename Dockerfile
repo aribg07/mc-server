@@ -6,7 +6,7 @@ FROM debian:bullseye
 
 # Installation
 RUN apt-get update -y
-RUN apt install sudo -y
+RUN apt-get update && apt-get install -y --no-install-recommends sudo
 RUN sudo apt-get update -y
 RUN sudo apt-get upgrade -y
 RUN sudo apt install unzip -y
