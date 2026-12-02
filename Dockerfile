@@ -1,44 +1,34 @@
-# Start from the code-server Debian base image
-FROM debian:bullseye
 
+FROM eclipse-temurin:17-jre-jammy
 
+# Install required system packages
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    wget \
+    unzip && \
+    rm -rf /var/lib/apt/lists/*
 
+# Install ngrok
+RUN curl -fL \
+    https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-linux-amd64.zip \
+    -o /tmp/ngrok.zip && \
+    unzip /tmp/ngrok.zip -d /usr/local/bin && \
+    chmod +x /usr/local/bin/ngrok && \
+    rm /tmp/ngrok.zip
 
-# Installation
-RUN apt-get update -y
-RUN apt-get update && apt-get install -y --no-install-recommends sudo
-RUN sudo apt-get update -y
-RUN sudo apt-get upgrade -y
-RUN sudo apt install unzip -y
-RUN sudo apt update -y
-RUN sudo apt install openjdk-17-jre-headless -y
-RUN sudo apt install screen -y
-RUN sudo apt install wget -y
-RUN sudo apt install curl -y
-RUN curl -s https://ngrok-agent.s3.amazonaws.com/ngrok.asc | sudo tee /etc/apt/trusted.gpg.d/ngrok.asc >/dev/null && echo "deb https://ngrok-agent.s3.amazonaws.com buster main" | sudo tee /etc/apt/sources.list.d/ngrok.list && sudo apt update && sudo apt install ngrok
-RUN wget -O server.jar "https://api.papermc.io/v2/projects/paper/versions/1.18.2/builds/388/downloads/paper-1.18.2-388.jar" 
+# Minecraft server directory
+WORKDIR /data
 
-RUN wget -O eula.txt "https://cdn.team-ic.dev/eula.txt"
+# Persistent server data
+VOLUME ["/data"]
 
-RUN echo Agreed to Mojang EULA
+# Minecraft port
+EXPOSE 25565
 
-RUN wget -O ngrok.zip "https://cdn.team-ic.dev/ngrok.zip"
-
-RUN unzip ngrok.zip
-
-RUN apt-get update -y && \
-  apt-get upgrade -y && \
-  apt install sudo && \ 
-  sudo apt-get -y install systemctl && \
-  apt install -y apt-transport-https ca-certificates curl gnupg2 software-properties-common && \
-  curl -fsSL https://download.docker.com/linux/debian/gpg | apt-key add - && \
-  add-apt-repository "deb [arch=amd64] https://download.docker.com/linux/debian $(lsb_release -cs) stable" && \
-  apt update -y && \
-  apt install -y docker-ce 
-
-ENV SHELL=/bin/bash
-
-COPY . /
+# Copy startup script
+COPY start.sh /start.sh
 RUN chmod +x /start.sh
 
 ENTRYPOINT ["/start.sh"]
